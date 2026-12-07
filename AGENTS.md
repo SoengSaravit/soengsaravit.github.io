@@ -38,7 +38,7 @@ Only `css/portfolio.css` and `js/portfolio.js` are loaded as local stylesheet/sc
 - On mobile, retain the order: welcome text → portrait → name → role → lab → experience summary → description → research areas → actions/social links. The name is centered below the portrait. The mobile hero uses `display: contents` and explicit grid placement; HTML nesting alone does not determine visual order.
 - Research areas remain below the description, separated by middle dots: Computer Vision, Multimodal AI, Big Data, LLM, and VLM. Allow wrapping on smaller screens without leading separator dots.
 - Keep the existing hero and contact copy concise. Do not restore the removed `</Saravit>` heading, decorative slogans, or photo captions.
-- All research cards have consistent illustrated preview areas. These are conceptual illustrations, not screenshots of actual products. Keep decorative previews hidden from assistive technology and descriptive content in the card body.
+- All research cards share one color treatment: warm Stone preview backgrounds (`--surface-muted`), warm paper card bodies (`--surface`), Graphite text, and Cobalt illustration accents. Set the preview background on `.project-visual`; do not introduce per-project background colors. These are conceptual illustrations, not screenshots of actual products. Keep decorative previews hidden from assistive technology and descriptive content in the card body.
 - Experience uses a compact timeline with briefcase markers; Education uses graduation markers and dissertation details. Both highlight the first entry. Recalculate connector positions when changing marker sizes, offsets, or card gaps.
 - Technical skills remain simple category/text rows rather than decorative badges or nested cards.
 
