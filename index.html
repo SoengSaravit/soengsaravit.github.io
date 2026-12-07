@@ -4,26 +4,59 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <script>
-        // Reset reloads before the browser restores a section or scroll position.
+        // Establish the first layout before deferred scripts and images finish loading.
         (() => {
+            const root = document.documentElement;
+            root.classList.add('js-enabled', 'is-loading');
             const navigation = performance.getEntriesByType('navigation')[0];
-            if (navigation?.type !== 'reload') return;
+            if (navigation?.type === 'navigate' && (!location.hash || location.hash === '#hero') &&
+                !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('type-name');
+                // Keep the full name available if the deferred script is slow or fails.
+                window.setTimeout(() => root.classList.remove('type-name'), 3000);
+            }
+            const isReload = navigation?.type === 'reload';
+            const resetScroll = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+            const finishReload = () => {
+                if (!root.classList.contains('is-reloading')) return;
+                resetScroll();
+                root.classList.remove('is-reloading');
+            };
 
-            history.scrollRestoration = 'manual';
-            if (location.hash) {
-                history.replaceState(history.state, '', location.pathname + location.search);
+            if (isReload) {
+                root.classList.add('is-reloading');
+                history.scrollRestoration = 'manual';
+                if (location.hash) {
+                    history.replaceState(history.state, '', location.pathname + location.search);
+                }
+                resetScroll();
+                // Reserve the layout, but do not paint the old viewport during reload.
+                requestAnimationFrame(function prepareReload() {
+                    if (document.readyState === 'loading') {
+                        requestAnimationFrame(prepareReload);
+                        return;
+                    }
+                    resetScroll();
+                    requestAnimationFrame(finishReload);
+                });
+                document.addEventListener('DOMContentLoaded', () => {
+                    if (root.classList.contains('is-reloading')) resetScroll();
+                }, { once: true });
             }
             window.addEventListener('pageshow', (event) => {
                 if (event.persisted) return;
                 // Wait until native scroll restoration has finished before re-enabling it.
                 requestAnimationFrame(() => {
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-                    history.scrollRestoration = 'auto';
+                    if (isReload) {
+                        finishReload();
+                        history.scrollRestoration = 'auto';
+                    }
+                    root.classList.remove('is-loading');
                 });
             }, { once: true });
         })();
     </script>
-    <meta name="theme-color" content="#f8fafc">
+    <meta name="theme-color" content="#ECEBE6">
     <title>Saravit Soeng | Applied AI Researcher</title>
     <meta name="description" content="Saravit Soeng, Ph.D. Applied AI researcher specializing in computer vision, multimodal AI, and big data.">
     <meta name="author" content="Saravit Soeng">
@@ -31,18 +64,18 @@
     <meta property="og:type" content="website">
     <meta property="og:description" content="Saravit Soeng — Applied AI researcher specializing in computer vision, multimodal AI, and big data.">
     <meta name="twitter:card" content="summary">
-    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="images/favicon.svg?v=930ab6d770" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/portfolio.css?v=e69693dc2f">
-    <script src="js/portfolio.js?v=61c7f7ba19" defer></script>
+    <link rel="stylesheet" href="css/portfolio.css?v=975e097ba7">
+    <script src="js/portfolio.js?v=3a55aaa3e4" defer onerror="document.documentElement.classList.remove('js-enabled')"></script>
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <nav class="nav-container container" aria-label="Main navigation">
-            <a class="logo" href="#hero" aria-label="Saravit Soeng, home"><span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Saravit<span class="logo-period">.</span></a>
+            <a class="logo" href="#hero" aria-label="Saravit Soeng, home"><img src="images/signature.svg?v=f6ec92ce05" width="88" height="48" alt="" aria-hidden="true"></a>
             <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation"><span class="menu-icon" aria-hidden="true"></span></button>
             <div class="navigation" id="navigation">
                 <ul class="nav-links">
@@ -64,7 +97,7 @@
                     <p class="eyebrow"><span class="small-line" aria-hidden="true"></span>Hello, I’m Saravit</p>
                     <div class="hero-identity">
                         <div>
-                            <h1 id="hero-title">Saravit Soeng</h1>
+                            <h1 id="hero-title"><span class="sr-only">Saravit Soeng</span><span class="hero-name" aria-hidden="true"><span class="hero-name-layout">Saravit Soeng</span><span class="hero-name-typed"></span></span></h1>
                         </div>
                     </div>
                     <p class="hero-role"><span class="hero-role-title">Applied AI Researcher</span> <span class="role-separator" aria-hidden="true">|</span> <span class="hero-degree">Ph.D. in Big Data</span></p>
@@ -108,7 +141,7 @@
             <div class="research-toolbar"><div class="research-filters" role="group" aria-label="Filter research projects" hidden><button type="button" class="filter-button is-active" data-filter="all" aria-pressed="true">All research</button><button type="button" class="filter-button" data-filter="vision" aria-pressed="false">Vision &amp; multimodal</button><button type="button" class="filter-button" data-filter="language" aria-pressed="false">Language models</button><button type="button" class="filter-button" data-filter="systems" aria-pressed="false">Data &amp; systems</button></div><p class="project-count" aria-live="polite" aria-atomic="true">6 projects</p></div>
             <div class="research-grid">
                 <article class="research-card" data-category="vision">
-                    <div class="project-visual vision-visual" aria-hidden="true"><svg class="pose-diagram" viewBox="0 0 360 190"><defs><pattern id="vision-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="currentColor" stroke-opacity=".07"/></pattern></defs><rect width="360" height="190" fill="url(#vision-grid)" stroke="none"/><g fill="none" stroke="#315693" stroke-width="1.5"><path d="M115 33H99v124h16M245 33h16v124h-16" stroke-dasharray="4 4"/><circle cx="181" cy="41" r="12"/><path d="m178 57-10 39 28 21 15 43m-43-64-18 29-14 35m36-88-31 14-15 28m47-43 28 13 26-9"/></g><g fill="#25477a" stroke="#e6edf8" stroke-width="3"><circle cx="172" cy="72" r="5"/><circle cx="168" cy="96" r="5"/><circle cx="196" cy="117" r="5"/><circle cx="150" cy="125" r="5"/><circle cx="141" cy="86" r="5"/><circle cx="201" cy="84" r="5"/><circle cx="126" cy="114" r="5"/><circle cx="227" cy="75" r="5"/><circle cx="211" cy="160" r="5"/><circle cx="136" cy="160" r="5"/></g><path d="M20 176h320" stroke="#748fbc" stroke-opacity=".3"/></svg></div>
+                    <div class="project-visual vision-visual" aria-hidden="true"><svg class="pose-diagram" viewBox="0 0 360 190"><defs><pattern id="vision-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="currentColor" stroke-opacity=".07"/></pattern></defs><rect width="360" height="190" fill="url(#vision-grid)" stroke="none"/><g fill="none" stroke="#2F5BFF" stroke-width="1.5"><path d="M115 33H99v124h16M245 33h16v124h-16" stroke-dasharray="4 4"/><circle cx="181" cy="41" r="12"/><path d="m178 57-10 39 28 21 15 43m-43-64-18 29-14 35m36-88-31 14-15 28m47-43 28 13 26-9"/></g><g fill="#2F5BFF" stroke="#E3E7F5" stroke-width="3"><circle cx="172" cy="72" r="5"/><circle cx="168" cy="96" r="5"/><circle cx="196" cy="117" r="5"/><circle cx="150" cy="125" r="5"/><circle cx="141" cy="86" r="5"/><circle cx="201" cy="84" r="5"/><circle cx="126" cy="114" r="5"/><circle cx="227" cy="75" r="5"/><circle cx="211" cy="160" r="5"/><circle cx="136" cy="160" r="5"/></g><path d="M20 176h320" stroke="#8A97C1" stroke-opacity=".3"/></svg></div>
                     <div class="project-body"><p class="project-category">Computer vision</p><h3>Human action recognition</h3><p>Pose estimation and video analysis for fall detection, fight detection, and helmet compliance.</p><ul class="project-tags" aria-label="Technologies"><li>Deep learning</li><li>Pose estimation</li><li>Video analysis</li></ul></div>
                 </article>
                 <article class="research-card" data-category="vision">
@@ -120,13 +153,13 @@
                     <div class="project-body"><p class="project-category">Language models</p><h3>LLM chatbot platform</h3><p>Domain-specific chatbots with RAG, vector databases, conversational memory, and vLLM serving.</p><ul class="project-tags" aria-label="Technologies"><li>RAG</li><li>Vector databases</li><li>vLLM</li></ul></div>
                 </article>
                 <article class="research-card" data-category="systems">
-                    <div class="project-visual iot-visual" aria-hidden="true"><img class="systems-diagram" src="images/research-iot.svg" width="360" height="190" alt="" loading="lazy"></div>
+                    <div class="project-visual iot-visual" aria-hidden="true"><img class="systems-diagram" src="images/research-iot.svg?v=370a12bfd8" width="360" height="190" alt="" loading="lazy"></div>
                     <div class="project-body"><p class="project-category">Big data &amp; IoT</p><h3>Industrial IoT data platform</h3><p>An end-to-end pipeline for collecting, processing, and analyzing manufacturing sensor data.</p><ul class="project-tags" aria-label="Research topics"><li>Data pipelines</li><li>Industrial IoT</li></ul></div></article>
                 <article class="research-card" data-category="systems">
-                    <div class="project-visual address-visual" aria-hidden="true"><img class="systems-diagram" src="images/research-address.svg" width="360" height="190" alt="" loading="lazy"></div>
+                    <div class="project-visual address-visual" aria-hidden="true"><img class="systems-diagram" src="images/research-address.svg?v=79710c2ac6" width="360" height="190" alt="" loading="lazy"></div>
                     <div class="project-body"><p class="project-category">Applied deep learning</p><h3>Global address verification</h3><p>Company address verification with Google Geocoding and deep learning, funded by Korea Food and Drug Administration.</p><ul class="project-tags" aria-label="Technologies"><li>Deep learning</li><li>Geocoding</li></ul></div></article>
                 <article class="research-card" data-category="systems">
-                    <div class="project-visual voting-visual" aria-hidden="true"><img class="systems-diagram" src="images/research-voting.svg" width="360" height="190" alt="" loading="lazy"></div>
+                    <div class="project-visual voting-visual" aria-hidden="true"><img class="systems-diagram" src="images/research-voting.svg?v=4c1f2394a3" width="360" height="190" alt="" loading="lazy"></div>
                     <div class="project-body"><p class="project-category">Distributed systems</p><h3>Blockchain e-voting</h3><p>Private blockchain voting for student council elections at Chungbuk National University.</p><ul class="project-tags" aria-label="Technologies"><li>Hyperledger Fabric</li><li>Blockchain</li></ul></div></article>
             </div>
         </div></section>
@@ -231,9 +264,9 @@
             </div>
         </section>
 
-        <section class="contact-section container" id="contact" aria-labelledby="contact-title"><div class="contact-panel"><div><p class="eyebrow">Good work starts with a conversation</p><h2 id="contact-title">Let’s explore<br>what’s possible.</h2><p>Have a research idea, an interesting problem,<br class="desktop-break"> or a potential collaboration? Let’s connect.</p></div><div class="contact-actions"><a class="button button-light" href="https://www.linkedin.com/in/soeng-saravit/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn<span class="sr-only"> (opens in a new tab)</span></a><a class="contact-github" href="https://github.com/SoengSaravit" target="_blank" rel="noopener noreferrer">Explore my GitHub<span class="sr-only"> (opens in a new tab)</span></a></div></div></section>
+        <section class="contact-section container" id="contact" aria-labelledby="contact-title"><div class="contact-panel"><div><p class="eyebrow">Good work starts with a conversation</p><h2 id="contact-title">Let’s explore<br>what’s possible.</h2><p>Have a research idea, an interesting problem,<br class="desktop-break"> or a potential collaboration? Let’s connect.</p></div><div class="contact-actions"><a class="button button-primary" href="https://www.linkedin.com/in/soeng-saravit/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg><span class="sr-only"> (opens in a new tab)</span></a><a class="contact-github" href="https://github.com/SoengSaravit" target="_blank" rel="noopener noreferrer">Explore my GitHub<span class="sr-only"> (opens in a new tab)</span></a></div></div></section>
     </main>
 
-    <footer class="site-footer container"><a class="logo" href="#hero">Saravit<span class="logo-period">.</span></a><p>© <span id="year">2026</span> Saravit Soeng.</p><div class="footer-links"><a href="https://twitter.com/saravit_soeng" target="_blank" rel="noopener noreferrer">X / Twitter<span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.facebook.com/S.Saravit" target="_blank" rel="noopener noreferrer">Facebook<span class="sr-only"> (opens in a new tab)</span></a><a href="#hero">Back to top</a></div></footer>
+    <footer class="site-footer container"><a class="logo" href="#hero" aria-label="Saravit Soeng, home"><img src="images/signature.svg?v=f6ec92ce05" width="88" height="48" alt="" aria-hidden="true"></a><p>© <span id="year">2026</span> Saravit Soeng.</p><div class="footer-links"><a href="https://twitter.com/saravit_soeng" target="_blank" rel="noopener noreferrer">X / Twitter<span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.facebook.com/S.Saravit" target="_blank" rel="noopener noreferrer">Facebook<span class="sr-only"> (opens in a new tab)</span></a><a href="#hero">Back to top</a></div></footer>
 </body>
 </html>

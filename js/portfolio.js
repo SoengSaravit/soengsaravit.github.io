@@ -86,4 +86,45 @@
     window.addEventListener('load', updateActiveSection);
     updateActiveSection();
     document.querySelector('#year').textContent = new Date().getFullYear();
+
+    // Type the name once on initial entry; reserve its full layout throughout.
+    function typeHeroName() {
+        const root = document.documentElement;
+        if (!root.classList.contains('type-name')) return;
+        const name = document.querySelector('.hero-name');
+        const output = name.querySelector('.hero-name-typed');
+        const characters = Array.from(name.querySelector('.hero-name-layout').textContent);
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let timer;
+        let index = 0;
+
+        function finish() {
+            window.clearTimeout(timer);
+            root.classList.remove('type-name');
+            output.textContent = '';
+            reducedMotion.removeEventListener('change', onMotionChange);
+            window.removeEventListener('pagehide', finish);
+        }
+        function onMotionChange(event) {
+            if (event.matches) finish();
+        }
+        function typeNext() {
+            if (!root.classList.contains('type-name')) {
+                finish();
+                return;
+            }
+            output.textContent = characters.slice(0, ++index).join('');
+            timer = window.setTimeout(index < characters.length ? typeNext : finish,
+                index < characters.length ? 120 : 350);
+        }
+
+        if (reducedMotion.matches) {
+            finish();
+            return;
+        }
+        reducedMotion.addEventListener('change', onMotionChange);
+        window.addEventListener('pagehide', finish, { once: true });
+        timer = window.setTimeout(typeNext, 150);
+    }
+    typeHeroName();
 })();
